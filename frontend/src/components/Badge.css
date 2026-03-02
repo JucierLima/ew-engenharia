@@ -1,0 +1,27 @@
+.badge {
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-block;
+}
+
+.badge-blue {
+  background: rgba(59, 130, 246, 0.2);
+  color: #3B82F6;
+}
+
+.badge-yellow {
+  background: rgba(245, 158, 11, 0.2);
+  color: #F59E0B;
+}
+
+.badge-green {
+  background: rgba(29, 185, 84, 0.2);
+  color: #1DB954;
+}
+
+.badge-red {
+  background: rgba(239, 68, 68, 0.2);
+  color: #EF4444;
+}

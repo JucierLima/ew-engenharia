@@ -1,0 +1,27 @@
+.stats-card {
+  background: #1A1A1A;
+  border-radius: 12px;
+  padding: 20px;
+  border: 1px solid rgba(255,255,255,0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stats-icon {
+  display: none;
+}
+
+.stats-content h3 {
+  font-size: 14px;
+  color: #aaa;
+  margin: 0;
+  font-weight: 400;
+}
+
+.stats-content p {
+  font-size: 28px;
+  font-weight: 600;
+  color: #fff;
+  margin: 0;
+}
