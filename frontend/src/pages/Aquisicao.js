@@ -10,6 +10,10 @@ const Aquisicao = () => {
   const [sites, setSites] = useState([]);
   const [clientes, setClientes] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isClienteModalOpen, setIsClienteModalOpen] = useState(false);
+  const [isSiteModalOpen, setIsSiteModalOpen] = useState(false);
+  const [novoCliente, setNovoCliente] = useState({ nome: '', cnpj: '', contato: '', email: '', telefone: '' });
+  const [novoSite, setNovoSite] = useState({ nome: '', operadora: '' });
   const [formData, setFormData] = useState({
     cliente_id: '',
     site_id: '',
@@ -94,6 +98,32 @@ const Aquisicao = () => {
     }
   };
 
+  const handleCreateCliente = async (e) => {
+    e.preventDefault();
+    try {
+      await clientesAPI.create(novoCliente);
+      toast.success('Cliente criado!');
+      setIsClienteModalOpen(false);
+      setNovoCliente({ nome: '', cnpj: '', contato: '', email: '', telefone: '' });
+      loadData();
+    } catch (error) {
+      toast.error('Erro ao criar cliente');
+    }
+  };
+
+  const handleCreateSite = async (e) => {
+    e.preventDefault();
+    try {
+      await sitesAPI.create(novoSite);
+      toast.success('Site criado!');
+      setIsSiteModalOpen(false);
+      setNovoSite({ nome: '', operadora: '' });
+      loadData();
+    } catch (error) {
+      toast.error('Erro ao criar site');
+    }
+  };
+
   const resetForm = () => {
     setFormData({
       cliente_id: '',
@@ -145,18 +175,24 @@ const Aquisicao = () => {
         <form onSubmit={handleSubmit} className="form">
           <div className="form-group">
             <label>Cliente *</label>
-            <select value={formData.cliente_id} onChange={(e) => setFormData({...formData, cliente_id: e.target.value})} required>
-              <option value="">Selecione o Cliente</option>
-              {clientes.map(c => <option key={c._id} value={c._id}>{c.nome}</option>)}
-            </select>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <select style={{ flex: 1 }} value={formData.cliente_id} onChange={(e) => setFormData({...formData, cliente_id: e.target.value})} required>
+                <option value="">Selecione o Cliente</option>
+                {clientes.map(c => <option key={c._id} value={c._id}>{c.nome}</option>)}
+              </select>
+              <button type="button" onClick={() => setIsClienteModalOpen(true)} className="btn-secondary" style={{ padding: '8px 16px' }}>+ Novo</button>
+            </div>
           </div>
           
           <div className="form-group">
             <label>Site *</label>
-            <select value={formData.site_id} onChange={(e) => setFormData({...formData, site_id: e.target.value})} required>
-              <option value="">Selecione o Site</option>
-              {sites.map(s => <option key={s._id} value={s._id}>{s.nome}</option>)}
-            </select>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <select style={{ flex: 1 }} value={formData.site_id} onChange={(e) => setFormData({...formData, site_id: e.target.value})} required>
+                <option value="">Selecione o Site</option>
+                {sites.map(s => <option key={s._id} value={s._id}>{s.nome}</option>)}
+              </select>
+              <button type="button" onClick={() => setIsSiteModalOpen(true)} className="btn-secondary" style={{ padding: '8px 16px' }}>+ Novo</button>
+            </div>
           </div>
           
           <div className="form-group">
@@ -214,6 +250,25 @@ const Aquisicao = () => {
           </div>
           
           <button type="submit" className="btn-primary">{editingId ? 'Atualizar' : 'Criar'}</button>
+        </form>
+      </Modal>
+
+      <Modal isOpen={isClienteModalOpen} onClose={() => setIsClienteModalOpen(false)} title="Novo Cliente">
+        <form onSubmit={handleCreateCliente} className="form">
+          <input type="text" placeholder="Nome *" value={novoCliente.nome} onChange={(e) => setNovoCliente({...novoCliente, nome: e.target.value})} required />
+          <input type="text" placeholder="CNPJ" value={novoCliente.cnpj} onChange={(e) => setNovoCliente({...novoCliente, cnpj: e.target.value})} />
+          <input type="text" placeholder="Contato" value={novoCliente.contato} onChange={(e) => setNovoCliente({...novoCliente, contato: e.target.value})} />
+          <input type="email" placeholder="E-mail" value={novoCliente.email} onChange={(e) => setNovoCliente({...novoCliente, email: e.target.value})} />
+          <input type="text" placeholder="Telefone" value={novoCliente.telefone} onChange={(e) => setNovoCliente({...novoCliente, telefone: e.target.value})} />
+          <button type="submit" className="btn-primary">Criar Cliente</button>
+        </form>
+      </Modal>
+
+      <Modal isOpen={isSiteModalOpen} onClose={() => setIsSiteModalOpen(false)} title="Novo Site">
+        <form onSubmit={handleCreateSite} className="form">
+          <input type="text" placeholder="Nome do Site *" value={novoSite.nome} onChange={(e) => setNovoSite({...novoSite, nome: e.target.value})} required />
+          <input type="text" placeholder="Operadora *" value={novoSite.operadora} onChange={(e) => setNovoSite({...novoSite, operadora: e.target.value})} required />
+          <button type="submit" className="btn-primary">Criar Site</button>
         </form>
       </Modal>
     </div>

@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: process.env.REACT_APP_BACKEND_URL || 'http://localhost:8002'
+  baseURL: process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001'
 });
 
 export const clientesAPI = {
@@ -12,7 +12,7 @@ export const clientesAPI = {
 };
 
 export const sitesAPI = {
-  getAll: () => api.get('/api/sites'),
+  getAll: (q) => api.get('/api/sites', { params: { q } }),
   create: (data) => api.post('/api/sites', data),
   update: (id, data) => api.put(`/api/sites/${id}`, data),
   delete: (id) => api.delete(`/api/sites/${id}`)
@@ -43,7 +43,32 @@ export const financeiroAPI = {
   getAll: () => api.get('/api/financeiro'),
   create: (data) => api.post('/api/financeiro', data),
   update: (id, data) => api.put(`/api/financeiro/${id}`, data),
-  delete: (id) => api.delete(`/api/financeiro/${id}`)
+  delete: (id) => api.delete(`/api/financeiro/${id}`),
+  getSiteCompleto: (siteId) => api.get(`/api/financeiro/site/${siteId}/completo`)
+};
+
+export const hunterAPI = {
+  getAll: () => api.get('/api/hunter-pagamento'),
+  getBySite: (siteId) => api.get(`/api/hunter-pagamento/site/${siteId}`),
+  create: (data) => api.post('/api/hunter-pagamento', data),
+  update: (id, data) => api.put(`/api/hunter-pagamento/${id}`, data),
+  delete: (id) => api.delete(`/api/hunter-pagamento/${id}`)
+};
+
+export const custosAdicionaisAPI = {
+  getAll: () => api.get('/api/custos-adicionais'),
+  getBySite: (siteId) => api.get(`/api/custos-adicionais/site/${siteId}`),
+  create: (data) => api.post('/api/custos-adicionais', data),
+  update: (id, data) => api.put(`/api/custos-adicionais/${id}`, data),
+  delete: (id) => api.delete(`/api/custos-adicionais/${id}`)
+};
+
+export const adiantamentosAPI = {
+  getAll: () => api.get('/api/adiantamentos'),
+  getBySite: (siteId) => api.get(`/api/adiantamentos/site/${siteId}`),
+  create: (data) => api.post('/api/adiantamentos', data),
+  update: (id, data) => api.put(`/api/adiantamentos/${id}`, data),
+  delete: (id) => api.delete(`/api/adiantamentos/${id}`)
 };
 
 export const dashboardAPI = {

@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, Field
-from typing import Optional, List
+from typing import Optional, List, Annotated
 from datetime import datetime
 from bson import ObjectId
 import os
@@ -23,18 +23,13 @@ app.add_middleware(
 client = AsyncIOMotorClient(os.getenv("MONGO_URL"))
 db = client[os.getenv("DB_NAME")]
 
-class PyObjectId(ObjectId):
-    @classmethod
-    def __get_validators__(cls):
-        yield cls.validate
-    @classmethod
-    def validate(cls, v):
-        if not ObjectId.is_valid(v):
-            raise ValueError("Invalid objectid")
-        return ObjectId(v)
-    @classmethod
-    def __get_pydantic_json_schema__(cls, field_schema, handler):
-        field_schema.update(type="string")
+# Pydantic v2 compatible ObjectId type
+PyObjectId = Annotated[str, Field(pattern="^[a-fA-F0-9]{24}$")]
+
+def parse_objectid(id_str: str) -> ObjectId:
+    if not ObjectId.is_valid(id_str):
+        raise ValueError("Invalid objectid")
+    return ObjectId(id_str)
 
 class Cliente(BaseModel):
     id: Optional[PyObjectId] = Field(alias="_id", default=None)
@@ -46,11 +41,49 @@ class Cliente(BaseModel):
 
 class Site(BaseModel):
     id: Optional[PyObjectId] = Field(alias="_id", default=None)
+    operadora: str
+    empresa_solicitante: Optional[str] = None
+    codigo_empresa: Optional[str] = None
     nome: str
-    cliente_id: str
-    endereco: Optional[str] = None
+    sharking: Optional[str] = None
+    id_operadora: Optional[str] = None
     cidade: Optional[str] = None
     estado: Optional[str] = None
+    pader: Optional[str] = None
+    cliente_id: Optional[str] = None
+    proprietario: Optional[str] = None
+    hunter: Optional[str] = None
+    status: str = "Em Negociação"
+    valor_recebido: Optional[float] = 0
+    endereco: Optional[str] = None
+
+class HunterPagamento(BaseModel):
+    id: Optional[PyObjectId] = Field(alias="_id", default=None)
+    site_id: str
+    hunter: str
+    valor_total: float
+    valor_primeira_etapa: float
+    valor_segunda_etapa: float
+    primeira_etapa_paga: bool = False
+    segunda_etapa_paga: bool = False
+    data_primeira_etapa: Optional[str] = None
+    data_segunda_etapa: Optional[str] = None
+
+class CustoAdicional(BaseModel):
+    id: Optional[PyObjectId] = Field(alias="_id", default=None)
+    site_id: str
+    descricao: str
+    valor: float
+    data: str
+    categoria: Optional[str] = None
+
+class Adiantamento(BaseModel):
+    id: Optional[PyObjectId] = Field(alias="_id", default=None)
+    site_id: str
+    beneficiario: str
+    motivo: str
+    valor: float
+    data: str
 
 class Aquisicao(BaseModel):
     id: Optional[PyObjectId] = Field(alias="_id", default=None)
@@ -124,8 +157,18 @@ async def delete_cliente(id: str):
 
 # SITES
 @app.get("/api/sites")
-async def get_sites():
-    sites = await db.sites.find().to_list(1000)
+async def get_sites(q: Optional[str] = None):
+    if q:
+        sites = await db.sites.find({
+            "$or": [
+                {"nome": {"$regex": q, "$options": "i"}},
+                {"id_operadora": {"$regex": q, "$options": "i"}},
+                {"operadora": {"$regex": q, "$options": "i"}},
+                {"cidade": {"$regex": q, "$options": "i"}}
+            ]
+        }).to_list(1000)
+    else:
+        sites = await db.sites.find().to_list(1000)
     return [{"_id": str(s["_id"]), **{k: v for k, v in s.items() if k != "_id"}} for s in sites]
 
 @app.post("/api/sites")
@@ -142,6 +185,137 @@ async def update_site(id: str, site: Site):
 async def delete_site(id: str):
     await db.sites.delete_one({"_id": ObjectId(id)})
     return {"message": "Site excluído"}
+
+# HUNTER PAGAMENTO
+@app.get("/api/hunter-pagamento")
+async def get_hunter_pagamentos():
+    pagamentos = await db.hunter_pagamento.find().to_list(1000)
+    return [{"_id": str(p["_id"]), **{k: v for k, v in p.items() if k != "_id"}} for p in pagamentos]
+
+@app.get("/api/hunter-pagamento/site/{site_id}")
+async def get_hunter_pagamento_by_site(site_id: str):
+    pagamento = await db.hunter_pagamento.find_one({"site_id": site_id})
+    if pagamento:
+        return {"_id": str(pagamento["_id"]), **{k: v for k, v in pagamento.items() if k != "_id"}}
+    return None
+
+@app.post("/api/hunter-pagamento")
+async def create_hunter_pagamento(pagamento: HunterPagamento):
+    result = await db.hunter_pagamento.insert_one(pagamento.model_dump(exclude={"id"}))
+    return {"_id": str(result.inserted_id)}
+
+@app.put("/api/hunter-pagamento/{id}")
+async def update_hunter_pagamento(id: str, pagamento: HunterPagamento):
+    await db.hunter_pagamento.update_one({"_id": ObjectId(id)}, {"$set": pagamento.model_dump(exclude={"id"})})
+    return {"message": "Pagamento atualizado"}
+
+@app.delete("/api/hunter-pagamento/{id}")
+async def delete_hunter_pagamento(id: str):
+    await db.hunter_pagamento.delete_one({"_id": ObjectId(id)})
+    return {"message": "Pagamento excluído"}
+
+# CUSTOS ADICIONAIS
+@app.get("/api/custos-adicionais")
+async def get_custos_adicionais():
+    custos = await db.custos_adicionais.find().to_list(1000)
+    return [{"_id": str(c["_id"]), **{k: v for k, v in c.items() if k != "_id"}} for c in custos]
+
+@app.get("/api/custos-adicionais/site/{site_id}")
+async def get_custos_by_site(site_id: str):
+    custos = await db.custos_adicionais.find({"site_id": site_id}).to_list(1000)
+    return [{"_id": str(c["_id"]), **{k: v for k, v in c.items() if k != "_id"}} for c in custos]
+
+@app.post("/api/custos-adicionais")
+async def create_custo_adicional(custo: CustoAdicional):
+    result = await db.custos_adicionais.insert_one(custo.model_dump(exclude={"id"}))
+    return {"_id": str(result.inserted_id)}
+
+@app.put("/api/custos-adicionais/{id}")
+async def update_custo_adicional(id: str, custo: CustoAdicional):
+    await db.custos_adicionais.update_one({"_id": ObjectId(id)}, {"$set": custo.model_dump(exclude={"id"})})
+    return {"message": "Custo atualizado"}
+
+@app.delete("/api/custos-adicionais/{id}")
+async def delete_custo_adicional(id: str):
+    await db.custos_adicionais.delete_one({"_id": ObjectId(id)})
+    return {"message": "Custo excluído"}
+
+# ADIANTAMENTOS
+@app.get("/api/adiantamentos")
+async def get_adiantamentos():
+    adiantamentos = await db.adiantamentos.find().to_list(1000)
+    return [{"_id": str(a["_id"]), **{k: v for k, v in a.items() if k != "_id"}} for a in adiantamentos]
+
+@app.get("/api/adiantamentos/site/{site_id}")
+async def get_adiantamentos_by_site(site_id: str):
+    adiantamentos = await db.adiantamentos.find({"site_id": site_id}).to_list(1000)
+    return [{"_id": str(a["_id"]), **{k: v for k, v in a.items() if k != "_id"}} for a in adiantamentos]
+
+@app.post("/api/adiantamentos")
+async def create_adiantamento(adiantamento: Adiantamento):
+    result = await db.adiantamentos.insert_one(adiantamento.model_dump(exclude={"id"}))
+    return {"_id": str(result.inserted_id)}
+
+@app.put("/api/adiantamentos/{id}")
+async def update_adiantamento(id: str, adiantamento: Adiantamento):
+    await db.adiantamentos.update_one({"_id": ObjectId(id)}, {"$set": adiantamento.model_dump(exclude={"id"})})
+    return {"message": "Adiantamento atualizado"}
+
+@app.delete("/api/adiantamentos/{id}")
+async def delete_adiantamento(id: str):
+    await db.adiantamentos.delete_one({"_id": ObjectId(id)})
+    return {"message": "Adiantamento excluído"}
+
+# RESUMO FINANCEIRO POR SITE COMPLETO
+@app.get("/api/financeiro/site/{site_id}/completo")
+async def resumo_site_completo(site_id: str):
+    site = await db.sites.find_one({"_id": ObjectId(site_id)})
+    if not site:
+        raise HTTPException(status_code=404, detail="Site não encontrado")
+    
+    hunter = await db.hunter_pagamento.find_one({"site_id": site_id})
+    custos = await db.custos_adicionais.find({"site_id": site_id}).to_list(1000)
+    adiantamentos = await db.adiantamentos.find({"site_id": site_id}).to_list(1000)
+    
+    total_hunter = 0
+    hunter_pago = 0
+    hunter_pendente = 0
+    
+    if hunter:
+        total_hunter = hunter.get("valor_total", 0)
+        if hunter.get("primeira_etapa_paga"):
+            hunter_pago += hunter.get("valor_primeira_etapa", 0)
+        else:
+            hunter_pendente += hunter.get("valor_primeira_etapa", 0)
+        
+        if hunter.get("segunda_etapa_paga"):
+            hunter_pago += hunter.get("valor_segunda_etapa", 0)
+        else:
+            hunter_pendente += hunter.get("valor_segunda_etapa", 0)
+    
+    total_custos_adicionais = sum(c.get("valor", 0) for c in custos)
+    total_adiantamentos = sum(a.get("valor", 0) for a in adiantamentos)
+    
+    total_investido = hunter_pago + total_custos_adicionais + total_adiantamentos
+    valor_recebido = site.get("valor_recebido", 0)
+    lucro = valor_recebido - total_investido
+    
+    return {
+        "site": {"_id": str(site["_id"]), **{k: v for k, v in site.items() if k != "_id"}},
+        "hunter": {"_id": str(hunter["_id"]), **{k: v for k, v in hunter.items() if k != "_id"}} if hunter else None,
+        "custos_adicionais": [{"_id": str(c["_id"]), **{k: v for k, v in c.items() if k != "_id"}} for c in custos],
+        "adiantamentos": [{"_id": str(a["_id"]), **{k: v for k, v in a.items() if k != "_id"}} for a in adiantamentos],
+        "resumo": {
+            "valor_recebido": valor_recebido,
+            "total_hunter": total_hunter,
+            "hunter_pago": hunter_pago,
+            "hunter_pendente": hunter_pendente,
+            "total_custos_adicionais": total_custos_adicionais,
+            "total_adiantamentos": total_adiantamentos,
+            "total_investido": total_investido,
+            "lucro": lucro
+        }
+    }
 
 # AQUISIÇÕES
 @app.get("/api/aquisicoes")

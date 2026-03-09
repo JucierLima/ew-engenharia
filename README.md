@@ -62,6 +62,13 @@ yarn start
 - ✅ Controle de Licenciamentos
 - ✅ Registro de Taxas
 - ✅ Controle Financeiro
+- ✅ **Financeiro por Site (NOVO)**
+  - Gestão completa de sites/torres
+  - Controle de pagamento de Hunter (50% + 50%)
+  - Custos adicionais ilimitados
+  - Registro de adiantamentos
+  - Cálculo automático de lucro
+  - Alertas de pagamentos pendentes
 - ✅ CRUD completo em todos módulos
 
 ## 🎨 Interface
