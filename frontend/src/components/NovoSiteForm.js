@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import './NovoSiteForm.css';
 
@@ -35,6 +35,7 @@ const NovoSiteForm = ({ isOpen, onClose, onSave, clientes }) => {
   const handleSubmit = (e) => {
     e.preventDefault();
     onSave(formData);
+    handleReset();
   };
 
   const handleReset = () => {

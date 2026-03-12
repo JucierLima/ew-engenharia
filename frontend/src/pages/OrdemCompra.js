@@ -72,13 +72,13 @@ const OrdemCompra = () => {
     }));
   };
 
-  // Gera o PDF
+  // Gera PDF via backend-node (mais confiável)
   const gerarPDF = async (e) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      // Validações
+      // Validações (iguais)
       if (!formData.numeroOC) {
         toast.error('Informe o número da OC');
         setLoading(false);
@@ -100,10 +100,8 @@ const OrdemCompra = () => {
         return;
       }
 
-      // Calcular valor total
-      calcularValorTotal();
-
-      const response = await fetch('http://localhost:3001/api/gerar-oc', {
+      // POST para backend-node OC service
+      const response = await fetch('/api/gerar-oc', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -112,26 +110,21 @@ const OrdemCompra = () => {
       });
 
       if (!response.ok) {
-        throw new Error('Erro ao gerar PDF');
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Erro no servidor');
       }
 
-      // Converter resposta para blob
-      const blob = await response.blob();
+      const result = await response.json();
+      const pdfUrl = result.pdfUrl;
       
-      // Criar URL para download
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `OC-${formData.numeroOC}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
+      // Open PDF in new tab
+      window.open(pdfUrl, '_blank');
+      
+      toast.success(`✅ OC-${formData.numeroOC} gerada! PDF aberto.`);
 
-      toast.success('Ordem de Compra gerada com sucesso!');
     } catch (error) {
-      console.error('Erro:', error);
-      toast.error('Erro ao gerar PDF. Verifique se o servidor está rodando.');
+      console.error('Erro PDF:', error);
+      toast.error(`Erro ao gerar PDF: ${error.message}`);
     } finally {
       setLoading(false);
     }
@@ -430,6 +423,7 @@ const OrdemCompra = () => {
             <label style={labelStyle}>Condições de Pagamento</label>
             <input
               type="text"
+              name="condicoesPagamento"
               value={formData.condicoesPagamento}
               onChange={handleChange}
               placeholder="Ex: 30 dias após entrega, 50% antecipado, 50% após conclusão"

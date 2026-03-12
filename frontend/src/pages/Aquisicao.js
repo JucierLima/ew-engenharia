@@ -9,6 +9,7 @@ const Aquisicao = () => {
   const [aquisicoes, setAquisicoes] = useState([]);
   const [sites, setSites] = useState([]);
   const [clientes, setClientes] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isClienteModalOpen, setIsClienteModalOpen] = useState(false);
   const [isSiteModalOpen, setIsSiteModalOpen] = useState(false);
@@ -35,17 +36,20 @@ const Aquisicao = () => {
   }, []);
 
   const loadData = async () => {
+    setLoading(true);
     try {
       const [aqRes, sitesRes, clientesRes] = await Promise.all([
-        aquisicoesAPI.getAll(),
-        sitesAPI.getAll(),
-        clientesAPI.getAll()
+        aquisicoesAPI.getAll().catch(() => ({ data: [] })),
+        sitesAPI.getAll().catch(() => ({ data: [] })),
+        clientesAPI.getAll().catch(() => ({ data: [] }))
       ]);
       setAquisicoes(aqRes.data);
       setSites(sitesRes.data);
       setClientes(clientesRes.data);
     } catch (error) {
       toast.error('Erro ao carregar dados');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -169,7 +173,17 @@ const Aquisicao = () => {
           <Plus size={20} /> Nova Aquisição
         </button>
       </div>
-      <DataTable columns={columns} data={aquisicoes} onEdit={handleEdit} onDelete={handleDelete} />
+      
+      {loading ? (
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '300px' }}>
+          <div style={{ textAlign: 'center' }}>
+            <div className="spinner" style={{ width: '40px', height: '40px', border: '4px solid #333', borderTop: '4px solid #10b981', borderRadius: '50%', margin: '0 auto 20px' }}></div>
+            <p style={{ color: '#888' }}>Carregando aquisições...</p>
+          </div>
+        </div>
+      ) : (
+        <DataTable columns={columns} data={aquisicoes} onEdit={handleEdit} onDelete={handleDelete} />
+      )}
       
       <Modal isOpen={isModalOpen} onClose={() => { setIsModalOpen(false); resetForm(); }} title={editingId ? 'Editar Aquisição' : 'Nova Aquisição'}>
         <form onSubmit={handleSubmit} className="form">

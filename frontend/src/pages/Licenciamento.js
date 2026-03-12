@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Download } from 'lucide-react';
 import DataTable from '../components/DataTable';
 import Modal from '../components/Modal';
 import Badge from '../components/Badge';
 import { licenciamentosAPI, sitesAPI } from '../services/api';
 import { toast } from 'sonner';
+import { exportToExcel } from '../utils/exportUtils';
 
 const Licenciamento = () => {
   const [licenciamentos, setLicenciamentos] = useState([]);
   const [sites, setSites] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState({
     site_id: '', orgao: '', operadora: '', status: 'Em Análise',
@@ -21,12 +23,18 @@ const Licenciamento = () => {
   }, []);
 
   const loadData = async () => {
+    setLoading(true);
     try {
-      const [licRes, sitesRes] = await Promise.all([licenciamentosAPI.getAll(), sitesAPI.getAll()]);
+      const [licRes, sitesRes] = await Promise.all([
+        licenciamentosAPI.getAll().catch(() => ({ data: [] })),
+        sitesAPI.getAll().catch(() => ({ data: [] }))
+      ]);
       setLicenciamentos(licRes.data);
       setSites(sitesRes.data);
     } catch (error) {
       toast.error('Erro ao carregar dados');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -71,6 +79,24 @@ const Licenciamento = () => {
     setEditingId(null);
   };
 
+  const handleExport = () => {
+    const data = licenciamentos.map(lic => ({
+      'Site': sites.find(s => s._id === lic.site_id)?.nome || '-',
+      'Órgão': lic.orgao,
+      'Operadora': lic.operadora || '-',
+      'Status': lic.status,
+      'Data Protocolo': lic.data_protocolo || '-',
+      'Prazo': lic.prazo || '-',
+      'Viabilidade': lic.viabilidade || '-'
+    }));
+    const success = exportToExcel(data, 'Licenciamentos');
+    if (success) {
+      toast.success('Relatório exportado!');
+    } else {
+      toast.error('Erro ao exportar');
+    }
+  };
+
   const getStatusBadge = (status) => {
     if (status === 'Em Análise' || status === 'Em Andamento') return 'blue';
     if (status === 'Aguardando') return 'yellow';
@@ -91,11 +117,26 @@ const Licenciamento = () => {
     <div className="page-container">
       <div className="page-header">
         <h1>Licenciamento</h1>
-        <button onClick={() => { resetForm(); setIsModalOpen(true); }} className="btn-primary">
-          <Plus size={20} /> Novo Licenciamento
-        </button>
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <button onClick={handleExport} className="btn-secondary">
+            <Download size={20} /> Exportar Excel
+          </button>
+          <button onClick={() => { resetForm(); setIsModalOpen(true); }} className="btn-primary">
+            <Plus size={20} /> Novo Licenciamento
+          </button>
+        </div>
       </div>
-      <DataTable columns={columns} data={licenciamentos} onEdit={handleEdit} onDelete={handleDelete} />
+      
+      {loading ? (
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '300px' }}>
+          <div style={{ textAlign: 'center' }}>
+            <div className="spinner" style={{ width: '40px', height: '40px', border: '4px solid #333', borderTop: '4px solid #10b981', borderRadius: '50%', margin: '0 auto 20px' }}></div>
+            <p style={{ color: '#888' }}>Carregando licenciamentos...</p>
+          </div>
+        </div>
+      ) : (
+        <DataTable columns={columns} data={licenciamentos} onEdit={handleEdit} onDelete={handleDelete} />
+      )}
       
       <Modal isOpen={isModalOpen} onClose={() => { setIsModalOpen(false); resetForm(); }} title={editingId ? 'Editar Licenciamento' : 'Novo Licenciamento'}>
         <form onSubmit={handleSubmit} className="form">

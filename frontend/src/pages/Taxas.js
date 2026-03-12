@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Download, AlertTriangle } from 'lucide-react';
 import DataTable from '../components/DataTable';
 import Modal from '../components/Modal';
 import { taxasAPI } from '../services/api';
 import { toast } from 'sonner';
+import { exportToExcel } from '../utils/exportUtils';
 
 const Taxas = () => {
   const [taxas, setTaxas] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState({
     descricao: '', valor: '', data_vencimento: '', status: 'Pendente',
@@ -19,11 +21,14 @@ const Taxas = () => {
   }, []);
 
   const loadData = async () => {
+    setLoading(true);
     try {
-      const response = await taxasAPI.getAll();
+      const response = await taxasAPI.getAll().catch(() => ({ data: [] }));
       setTaxas(response.data);
     } catch (error) {
       toast.error('Erro ao carregar taxas');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -68,6 +73,28 @@ const Taxas = () => {
     setEditingId(null);
   };
 
+  const handleExport = () => {
+    const data = taxas.map(taxa => ({
+      'Descrição': taxa.descricao,
+      'Valor': taxa.valor,
+      'Vencimento': taxa.data_vencimento,
+      'Status': taxa.status,
+      'Processo ID': taxa.processo_id || '-',
+      'Tipo Processo': taxa.tipo_processo || '-'
+    }));
+    const success = exportToExcel(data, 'Taxas');
+    if (success) {
+      toast.success('Relatório exportado!');
+    } else {
+      toast.error('Erro ao exportar');
+    }
+  };
+
+  const getTaxasVencidas = () => {
+    const hoje = new Date();
+    return taxas.filter(t => new Date(t.data_vencimento) < hoje && t.status === 'Pendente').length;
+  };
+
   const columns = [
     { header: 'Descrição', field: 'descricao' },
     { header: 'Valor', field: 'valor', render: (row) => `R$ ${row.valor}` },
@@ -80,11 +107,35 @@ const Taxas = () => {
     <div className="page-container">
       <div className="page-header">
         <h1>Taxas</h1>
-        <button onClick={() => { resetForm(); setIsModalOpen(true); }} className="btn-primary">
-          <Plus size={20} /> Nova Taxa
-        </button>
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <button onClick={handleExport} className="btn-secondary">
+            <Download size={20} /> Exportar Excel
+          </button>
+          <button onClick={() => { resetForm(); setIsModalOpen(true); }} className="btn-primary">
+            <Plus size={20} /> Nova Taxa
+          </button>
+        </div>
       </div>
-      <DataTable columns={columns} data={taxas} onEdit={handleEdit} onDelete={handleDelete} />
+
+      {getTaxasVencidas() > 0 && (
+        <div style={{ background: '#dc2626', padding: '15px', borderRadius: '8px', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <AlertTriangle size={24} />
+          <div>
+            <strong>Atenção!</strong> Você tem {getTaxasVencidas()} taxa(s) vencida(s) pendente(s).
+          </div>
+        </div>
+      )}
+      
+      {loading ? (
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '300px' }}>
+          <div style={{ textAlign: 'center' }}>
+            <div className="spinner" style={{ width: '40px', height: '40px', border: '4px solid #333', borderTop: '4px solid #10b981', borderRadius: '50%', margin: '0 auto 20px' }}></div>
+            <p style={{ color: '#888' }}>Carregando taxas...</p>
+          </div>
+        </div>
+      ) : (
+        <DataTable columns={columns} data={taxas} onEdit={handleEdit} onDelete={handleDelete} />
+      )}
       
       <Modal isOpen={isModalOpen} onClose={() => { setIsModalOpen(false); resetForm(); }} title={editingId ? 'Editar Taxa' : 'Nova Taxa'}>
         <form onSubmit={handleSubmit} className="form">

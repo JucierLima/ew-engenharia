@@ -56,12 +56,15 @@ router.post('/gerar-oc', async (req, res) => {
     }
     
     // Gerar PDF
-    const pdfBuffer = await generateOCPDF(data);
+    const pdfUrl = await generateOCPDF(data);
     
-    // Retornar como blob
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename=OC-${data.numeroOC}.pdf`);
-    res.send(pdfBuffer);
+    console.log('PDF gerado:', pdfUrl);
+    
+    res.json({ 
+      success: true, 
+      pdfUrl,
+      message: `OC-${data.numeroOC}.pdf gerado com sucesso`
+    });
     
   } catch (error) {
     console.error('Erro ao gerar PDF:', error);

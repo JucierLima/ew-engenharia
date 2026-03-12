@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, DollarSign, TrendingUp, AlertCircle } from 'lucide-react';
+import { Plus, DollarSign, AlertCircle, Download } from 'lucide-react';
 import Modal from '../components/Modal';
 import NovoSiteForm from '../components/NovoSiteForm';
 import Badge from '../components/Badge';
 import { sitesAPI, hunterAPI, custosAdicionaisAPI, adiantamentosAPI, financeiroAPI } from '../services/api';
 import { toast } from 'sonner';
+import { exportFinanceiroCompleto } from '../utils/exportUtils';
 import './Financeiro.css';
 
 const FinanceiroSite = () => {
@@ -40,6 +41,7 @@ const FinanceiroSite = () => {
     if (searchParam) {
       loadSites(searchParam);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const loadSites = async (searchQuery) => {
@@ -172,6 +174,16 @@ const FinanceiroSite = () => {
     }
   };
 
+  const handleExportExcel = async () => {
+    toast.loading('Gerando relatório Excel...');
+    const success = await exportFinanceiroCompleto(sitesAPI, hunterAPI, custosAdicionaisAPI, adiantamentosAPI);
+    if (success) {
+      toast.success('Relatório exportado com sucesso!');
+    } else {
+      toast.error('Erro ao exportar relatório');
+    }
+  };
+
   const openEditHunter = () => {
     if (dadosFinanceiros?.hunter) {
       setHunterForm(dadosFinanceiros.hunter);
@@ -193,9 +205,14 @@ const FinanceiroSite = () => {
     <div className="page-container">
       <div className="page-header">
         <h1>Financeiro por Site</h1>
-        <button onClick={() => setModalNovoSite(true)} className="btn-primary">
-          <Plus size={20} /> Novo Site
-        </button>
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <button onClick={handleExportExcel} className="btn-secondary">
+            <Download size={20} /> Exportar Excel
+          </button>
+          <button onClick={() => setModalNovoSite(true)} className="btn-primary">
+            <Plus size={20} /> Novo Site
+          </button>
+        </div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: '20px' }}>
