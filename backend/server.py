@@ -7,6 +7,13 @@ from datetime import datetime
 from bson import ObjectId
 import os
 from dotenv import load_dotenv
+from reportlab.lib.pagesizes import letter
+from reportlab.pdfgen import canvas
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+import io
+import base64
+from fastapi.responses import StreamingResponse
 
 load_dotenv()
 
@@ -613,3 +620,68 @@ async def get_dashboard_stats():
         "saldo": saldo,
         "taxas_pendentes": taxas_pendentes
     }
+
+# ORDEM DE COMPRA PDF ENDPOINT
+class OrdemCompraData(BaseModel):
+    numeroOC: str
+    dataEmissao: str
+    empresa: dict
+    fornecedor: dict
+    servico: dict
+    condicoesPagamento: str = ""
+
+@app.post("/api/gerar-oc")
+async def gerar_oc_pdf(data: OrdemCompraData):
+    buffer = io.BytesIO()
+    p = canvas.Canvas(buffer, pagesize=letter)
+    width, height = letter
+    
+    # Font (fallback to Helvetica)
+    try:
+        pdfmetrics.registerFont(TTFont('Arial', 'arial.ttf'))
+        p.setFont('Arial', 12)
+    except:
+        p.setFont('Helvetica-Bold', 16)
+    
+    # Header
+    p.setFont('Helvetica-Bold', 20)
+    p.drawCentredText(width/2, height - 50, f'Ordem de Compra {data.numeroOC}')
+    
+    p.setFont('Helvetica', 12)
+    p.drawCentredText(width/2, height - 80, data.dataEmissao)
+    
+    # Empresa
+    p.line(50, height - 120, width - 50, height - 120)
+    p.setFont('Helvetica-Bold', 14)
+    p.drawString(50, height - 140, 'CONTRATANTE:')
+    p.setFont('Helvetica', 12)
+    p.drawString(50, height - 160, f'{data.empresa.get("razaoSocial", "")}')
+    p.drawString(50, height - 180, f'CNPJ: {data.empresa.get("cnpj", "")}')
+    
+    # Fornecedor
+    p.setFont('Helvetica-Bold', 14)
+    p.drawString(50, height - 220, 'FORNECEDOR:')
+    p.setFont('Helvetica', 12)
+    p.drawString(50, height - 240, f'{data.fornecedor.get("razaoSocial", "")}')
+    p.drawString(50, height - 260, f'CNPJ: {data.fornecedor.get("cnpj", "")}')
+    
+    # Serviço
+    p.line(50, height - 300, width - 50, height - 300)
+    p.setFont('Helvetica-Bold', 14)
+    p.drawString(50, height - 320, 'SERVIÇO:')
+    p.setFont('Helvetica', 12)
+    p.drawString(50, height - 340, data.servico.get("descricao", ""))
+    p.drawString(50, height - 360, f'Quantidade: {data.servico.get("quantidade", 1)}')
+    p.drawString(50, height - 380, f'Valor Unitário: R$ {data.servico.get("valorUnitario", 0):.2f}')
+    p.drawString(50, height - 400, f'Valor Total: R$ {data.servico.get("valorTotal", 0):.2f}')
+    
+    # Condições
+    p.setFont('Helvetica-Bold', 14)
+    p.drawString(50, height - 440, 'COND IÇÕES DE PAGAMENTO:')
+    p.setFont('Helvetica', 12)
+    p.drawString(50, height - 460, data.condicoesPagamento or '30 dias')
+    
+    p.save()
+    
+    buffer.seek(0)
+    return StreamingResponse(buffer, media_type="application/pdf", headers={"Content-Disposition": f"attachment; filename=OC-{data.numeroOC}.pdf"})

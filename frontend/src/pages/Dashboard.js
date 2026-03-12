@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import styles from './Dashboard.module.css';
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import StatsCard from '../components/StatsCard';
 import { dashboardAPI, sitesAPI, aquisicoesAPI, licenciamentosAPI, taxasAPI } from '../services/api';
@@ -105,26 +106,26 @@ const Dashboard = () => {
 
   if (loading) {
     return (
-      <div className="page-container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
+      <div className={styles.loadingContainer}>
         <div style={{ textAlign: 'center' }}>
-          <div className="spinner" style={{ width: '50px', height: '50px', border: '4px solid #333', borderTop: '4px solid #10b981', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 20px' }}></div>
-          <p style={{ color: '#888' }}>Carregando dashboard...</p>
+          <div className={styles.spinner}></div>
+          <p>Carregando dashboard...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="page-container">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
-        <h1 style={{ margin: 0 }}>Painel de Controle</h1>
-        <button onClick={loadAllData} className="btn-primary" style={{ padding: '10px 20px' }}>
+    <div className={styles.pageContainer}>
+      <div className={styles.header}>
+        <h1>Painel de Controle</h1>
+        <button onClick={loadAllData} className={styles.refreshBtn}>
           Atualizar Dados
         </button>
       </div>
 
       {/* Cards de Estatísticas Principais */}
-      <div className="stats-grid" style={{ marginBottom: '30px' }}>
+<div className={styles.statsGrid}>
         <StatsCard 
           title="Total de Clientes" 
           value={stats.total_clientes} 
@@ -152,45 +153,45 @@ const Dashboard = () => {
       </div>
 
       {/* Cards Financeiros */}
-      <div className="stats-grid" style={{ marginBottom: '30px' }}>
-        <div style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', padding: '20px', borderRadius: '12px', color: '#fff', boxShadow: '0 4px 6px rgba(0,0,0,0.3)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+      <div className={styles.statsGrid}>
+        <div className={styles.card} style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}>
+          <div className={styles.cardTitle}>
             <TrendingUp size={24} />
-            <span style={{ fontSize: '14px', opacity: 0.9 }}>Entradas</span>
+            <span>Entradas</span>
           </div>
-          <h2 style={{ fontSize: '32px', margin: 0 }}>R$ {stats.entradas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</h2>
+          <h2 className={styles.cardValue}>R$ {stats.entradas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</h2>
         </div>
         
-        <div style={{ background: 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)', padding: '20px', borderRadius: '12px', color: '#fff', boxShadow: '0 4px 6px rgba(0,0,0,0.3)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+        <div className={styles.card} style={{ background: 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)' }}>
+          <div className={styles.cardTitle}>
             <TrendingDown size={24} />
-            <span style={{ fontSize: '14px', opacity: 0.9 }}>Saídas</span>
+            <span>Saídas</span>
           </div>
-          <h2 style={{ fontSize: '32px', margin: 0 }}>R$ {stats.saidas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</h2>
+          <h2 className={styles.cardValue}>R$ {stats.saidas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</h2>
         </div>
         
-        <div style={{ background: stats.saldo >= 0 ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)', padding: '20px', borderRadius: '12px', color: '#fff', boxShadow: '0 4px 6px rgba(0,0,0,0.3)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+        <div className={styles.card} style={{ background: stats.saldo >= 0 ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)' }}>
+          <div className={styles.cardTitle}>
             <DollarSign size={24} />
-            <span style={{ fontSize: '14px', opacity: 0.9 }}>Saldo</span>
+            <span>Saldo</span>
           </div>
-          <h2 style={{ fontSize: '32px', margin: 0 }}>R$ {stats.saldo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</h2>
+          <h2 className={styles.cardValue}>R$ {stats.saldo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</h2>
         </div>
         
-        <div style={{ background: stats.taxas_pendentes > 0 ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' : 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)', padding: '20px', borderRadius: '12px', color: '#fff', boxShadow: '0 4px 6px rgba(0,0,0,0.3)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+        <div className={styles.card} style={{ background: stats.taxas_pendentes > 0 ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' : 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)' }}>
+          <div className={styles.cardTitle}>
             <AlertTriangle size={24} />
-            <span style={{ fontSize: '14px', opacity: 0.9 }}>Taxas Pendentes</span>
+            <span>Taxas Pendentes</span>
           </div>
-          <h2 style={{ fontSize: '32px', margin: 0 }}>{stats.taxas_pendentes}</h2>
+          <h2 className={styles.cardValue}>{stats.taxas_pendentes}</h2>
         </div>
       </div>
 
       {/* Gráficos */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '30px' }}>
         {/* Gráfico de Sites por Status */}
-        <div style={{ background: '#1a1a1a', padding: '20px', borderRadius: '12px', boxShadow: '0 4px 6px rgba(0,0,0,0.3)' }}>
-          <h3 style={{ marginBottom: '20px', fontSize: '18px' }}>Sites por Status</h3>
+        <div className={styles.chartContainer}>
+          <h3 className={styles.chartTitle}>Sites por Status</h3>
           {getSitesStatusData().length > 0 ? (
             <ResponsiveContainer width="100%" height={250}>
               <PieChart>
@@ -212,21 +213,21 @@ const Dashboard = () => {
               </PieChart>
             </ResponsiveContainer>
           ) : (
-            <p style={{ textAlign: 'center', color: '#666', padding: '40px 0' }}>Nenhum site cadastrado</p>
+            <p className={styles.emptyState}>Nenhum site cadastrado</p>
           )}
         </div>
 
         {/* Gráfico Financeiro */}
-        <div style={{ background: '#1a1a1a', padding: '20px', borderRadius: '12px', boxShadow: '0 4px 6px rgba(0,0,0,0.3)' }}>
-          <h3 style={{ marginBottom: '20px', fontSize: '18px' }}>Visão Financeira</h3>
+        <div className={styles.chartContainer}>
+          <h3 className={styles.chartTitle}>Visão Financeira</h3>
           <ResponsiveContainer width="100%" height={250}>
             <BarChart data={getFinanceiroData()}>
               <CartesianGrid strokeDasharray="3 3" stroke="#333" />
               <XAxis dataKey="name" stroke="#888" />
               <YAxis stroke="#888" />
               <Tooltip 
-                contentStyle={{ background: '#0f0f0f', border: '1px solid #333', borderRadius: '8px' }}
-                formatter={(value) => `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
+                contentStyle={{ backgroundColor: '#0f0f0f', border: '1px solid #333', borderRadius: '8px' }}
+                formatter={(value) => [`R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, 'Valor']}
               />
               <Bar dataKey="valor" radius={[8, 8, 0, 0]}>
                 {getFinanceiroData().map((entry, index) => (
@@ -249,12 +250,12 @@ const Dashboard = () => {
                 <CartesianGrid strokeDasharray="3 3" stroke="#333" />
                 <XAxis dataKey="name" stroke="#888" />
                 <YAxis stroke="#888" />
-                <Tooltip contentStyle={{ background: '#0f0f0f', border: '1px solid #333', borderRadius: '8px' }} />
+                <Tooltip contentStyle={{ backgroundColor: '#0f0f0f', border: '1px solid #333', borderRadius: '8px' }} />
                 <Bar dataKey="value" fill="#8b5cf6" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <p style={{ textAlign: 'center', color: '#666', padding: '40px 0' }}>Nenhuma aquisição cadastrada</p>
+            <p className={styles.emptyState}>Nenhuma aquisição cadastrada</p>
           )}
         </div>
 
@@ -282,7 +283,7 @@ const Dashboard = () => {
               </PieChart>
             </ResponsiveContainer>
           ) : (
-            <p style={{ textAlign: 'center', color: '#666', padding: '40px 0' }}>Nenhuma taxa pendente</p>
+          <p className={styles.emptyState}>Nenhuma taxa pendente</p>
           )}
         </div>
       </div>

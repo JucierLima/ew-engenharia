@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+
+import React, { useState, useCallback, useMemo } from 'react';
+import styles from './OrdemCompra.module.css';
 import { FileText, Download, Calculator } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -101,7 +103,7 @@ const OrdemCompra = () => {
       }
 
       // POST para backend-node OC service
-      const response = await fetch('/api/gerar-oc', {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001'}/api/gerar-oc`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -130,71 +132,39 @@ const OrdemCompra = () => {
     }
   };
 
-  const inputStyle = {
-    width: '100%',
-    padding: '10px',
-    border: '1px solid #e2e8f0',
-    borderRadius: '6px',
-    fontSize: '14px',
-    backgroundColor: '#fff'
-  };
 
-  const labelStyle = {
-    display: 'block',
-    marginBottom: '5px',
-    fontSize: '13px',
-    fontWeight: '600',
-    color: '#2d3748'
-  };
-
-  const sectionStyle = {
-    backgroundColor: '#fff',
-    borderRadius: '8px',
-    padding: '20px',
-    marginBottom: '20px',
-    boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
-  };
-
-  const sectionTitleStyle = {
-    fontSize: '16px',
-    fontWeight: 'bold',
-    color: '#1a365d',
-    marginBottom: '15px',
-    paddingBottom: '10px',
-    borderBottom: '2px solid #1a365d'
-  };
 
   return (
-    <div className="page-container">
-      <div className="page-header">
+    <div className={styles.pageContainer}>
+      <div className={styles.pageHeader}>
         <h1><FileText size={28} /> Ordem de Compra</h1>
       </div>
 
       <form onSubmit={gerarPDF}>
         {/* Número e Data */}
-        <div style={sectionStyle}>
-          <h2 style={sectionTitleStyle}>Identificação</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+        <div className={styles.section}>
+          <h2 className={styles.sectionTitle}>Identificação</h2>
+          <div className={styles.inputGroup}>
             <div>
-              <label style={labelStyle}>Número da OC *</label>
+              <label className={styles.label}>Número da OC *</label>
               <input
                 type="text"
                 name="numeroOC"
                 value={formData.numeroOC}
                 onChange={handleChange}
                 placeholder="001/2024"
-                style={inputStyle}
+                className={styles.input}
                 required
               />
             </div>
             <div>
-              <label style={labelStyle}>Data de Emissão *</label>
+              <label className={styles.label}>Data de Emissão *</label>
               <input
                 type="date"
                 name="dataEmissao"
                 value={formData.dataEmissao}
                 onChange={handleChange}
-                style={inputStyle}
+                className={styles.input}
                 required
               />
             </div>
@@ -202,16 +172,16 @@ const OrdemCompra = () => {
         </div>
 
         {/* Dados da Empresa */}
-        <div style={sectionStyle}>
-          <h2 style={sectionTitleStyle}>Dados para Faturamento (Contratante)</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+        <div className={styles.section}>
+          <h2 className={styles.sectionTitle}>Dados para Faturamento (Contratante)</h2>
+          <div className={styles.inputGroup}>
             <div>
-              <label style={labelStyle}>Razão Social</label>
+              <label className={styles.label}>Razão Social</label>
               <input
                 type="text"
                 value={formData.empresa.razaoSocial}
                 onChange={(e) => handleNestedChange('empresa', 'razaoSocial', e.target.value)}
-                style={inputStyle}
+                className={styles.input}
               />
             </div>
             <div>
